@@ -1,6 +1,6 @@
 # Patient App
 
-Download page for the patient app's Android builds, one card per hospital with its test and live APKs: https://mahmoudhamdii.github.io/patient-app/
+Download page for the patient app's Android builds, one page per hospital with its test and live APKs: https://mahmoudhamdii.github.io/patient-app/
 
 To publish a build:
 

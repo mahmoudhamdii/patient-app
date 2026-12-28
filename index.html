@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: a band on top, the clients' bar, then one card per client with its test and live builds side by side. */
+/* Layout: a band on top, the clients' bar, then the chosen client's card with its test and live builds side by side. */
 :root {
   --deep: #0F2440;
   --blue: #2F80ED;
@@ -99,7 +99,7 @@ main {
   gap: 20px;
 }
 
-/* The clients' bar: jumps to each one, and scrolls sideways when it is full. */
+/* The clients' bar: shows the chosen one, and scrolls sideways when it is full. */
 .jump {
   position: sticky; top: 0; z-index: 2;
   background: var(--ground);
@@ -117,6 +117,8 @@ main {
   color: var(--ink); text-decoration: none;
   font-weight: 600; font-size: 14px;
 }
+.jump a[aria-current] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.jump a[aria-current] .jump__dot { background: var(--on-blue); }
 .jump a:hover { border-color: var(--blue); }
 .jump a:focus-visible { outline: 3px solid var(--blue-ink); outline-offset: 2px; }
 .jump__dot { width: 8px; height: 8px; border-radius: 50%; background: #1F9D6B; }
@@ -248,7 +250,7 @@ footer {
   <div class="band__in">
     <div>
       <h1>Patient App</h1>
-      <p>نسخ تطبيق المريض على أندرويد لكل مستشفى: تجربة ولايف</p>
+      <p>نسخ تطبيق المريض على أندرويد لكل مستشفى: تيست ولايف</p>
     </div>
   </div>
 </header>
@@ -312,8 +314,8 @@ function fileName(name) {
 
 
 const KINDS = {
-  test: { title: 'تجربة', chip: 'Test', server: 'خادم التجربة', note: 'يثبت بجانب نسخة اللايف.' },
-  live: { title: 'لايف', chip: 'Live', server: 'الخادم الفعلي', note: 'الحجز والإلغاء هنا حقيقيان.' },
+  test: { title: 'تيست', chip: 'Test', server: 'سيرفر التيست', note: 'يثبت بجانب نسخة اللايف.' },
+  live: { title: 'لايف', chip: 'Live', server: 'سيرفر اللايف', note: 'الحجز والإلغاء هنا حقيقيان.' },
 };
 
 function buildCard(kind, build) {
@@ -347,7 +349,7 @@ function buildCard(kind, build) {
           row('الوقت', build.time),
           row('حجم الملف', build.size),
           row('يعمل على', build.minAndroid),
-          row('الخادم', server),
+          row('السيرفر', server),
           row('الفرع', ltr(build.branch + ' · ' + build.commit, true)),
         ]),
       ]),
@@ -367,14 +369,14 @@ function clientCard(client) {
     ]),
   ];
   if (test || live) parts.push(el('div', { class: 'builds' }, [buildCard('test', test), buildCard('live', live)]));
-  else parts.push(el('p', { class: 'none', text: 'لم تُرفع نسخ بعد (تجربة ولايف).' }));
+  else parts.push(el('p', { class: 'none', text: 'لم تُرفع نسخ بعد (تيست ولايف).' }));
   if (changes.length) {
     parts.push(el('div', {}, [
       el('h3', { text: 'ما الجديد' }),
       el('ul', { class: 'changes' }, changes.map((text) => el('li', { text }))),
     ]));
   }
-  return el('section', { class: 'app', id: client.id }, parts);
+  return el('section', { class: 'app' }, parts);
 }
 
 function jumpLink(client) {
@@ -383,8 +385,25 @@ function jumpLink(client) {
   return link;
 }
 
+// The address names the hospital (#bakhsh), so each one has a link of its own.
+// Without one, the first hospital that has a build opens.
+function show() {
+  const client = CLIENTS.find((c) => '#' + c.id === location.hash)
+    || CLIENTS.find((c) => c.test || c.live) || CLIENTS[0];
+  document.getElementById('apps').replaceChildren(clientCard(client));
+  document.title = client.short + ' · Patient App';
+  for (const link of document.querySelectorAll('#jump a')) {
+    if (link.hash === '#' + client.id) {
+      link.setAttribute('aria-current', 'page');
+      link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else link.removeAttribute('aria-current');
+  }
+  window.scrollTo(0, 0);
+}
+
 document.getElementById('jump').append(...CLIENTS.map(jumpLink));
-document.getElementById('apps').append(...CLIENTS.map(clientCard));
+addEventListener('hashchange', show);
+show();
 document.getElementById('updated').textContent = UPDATED;
 </script>
 </body>
