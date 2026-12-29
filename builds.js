@@ -1,6 +1,6 @@
 // One record per hospital. To publish a build: upload the APK as a GitHub
 // release, then set the hospital's `test` or `live` here (null: none yet).
-const UPDATED = '28 ديسمبر 2026';
+const UPDATED = '29 ديسمبر 2026';
 
 const CLIENTS = [
   {
@@ -47,7 +47,29 @@ const CLIENTS = [
     ],
   },
   { id: 'louran', short: 'لوران', name: 'مستشفى لوران', english: 'Louran Hospital', test: null, live: null },
-  { id: 'dab', short: 'دار البراء', name: 'مركز دار البراء الطبي', english: 'Dar Al-Baraa Medical Center', test: null, live: null },
+  {
+    id: 'dab',
+    short: 'دار البراء',
+    name: 'مركز دار البراء الطبي',
+    english: 'Dar Al-Baraa Medical Center',
+    test: null,
+    live: {
+      file: 'dab-live_v(1.0.0)_date(29-12)_time(17-39)_release.apk',
+      url: 'https://github.com/mahmoudhamdii/patient-app/releases/download/dab-live-v1.0.0-29-12-1739/dab-live_v.1.0.0._date.29-12._time.17-39._release.apk',
+      version: '1.0.0',
+      date: '29 ديسمبر 2026',
+      time: '5:39 م',
+      size: '79.9 ميجابايت',
+      minAndroid: 'أندرويد 7 فأحدث',
+      branch: 'client/dab',
+      commit: 'ba0913a',
+    },
+    changes: [
+      'نبذة الطبيب: العناوين بخط عريض، والنص أكبر وأوضح.',
+      'رسمة للطبيب والطبيبة بألوان المركز عند عدم وجود صورة.',
+      'الملف الطبي في الصفحة الرئيسية.',
+    ],
+  },
   { id: 'maali', short: 'المعالي', name: 'مستشفى المعالي', english: 'Al Maali Hospital', test: null, live: null },
   { id: 'imc', short: 'المركز العالمي', name: 'المركز الطبي العالمي', english: 'International Medical Center', test: null, live: null },
   { id: 'afsh', short: 'المستشفى الجوي', name: 'المستشفى الجوي التخصصي', english: 'Air Force Hospital', test: null, live: null },
