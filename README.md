@@ -1,8 +1,14 @@
-# Patient App
+# Apps download pages
 
-Download page for the patient app's Android builds, one page per hospital with its test and live APKs: https://mahmoudhamdii.github.io/patient-app/
+Android builds of each hospital's patient, doctor and HR apps, test and live.
+
+- The team page lists every hospital, with the link to send each one.
+- Each hospital has a page of its own that shows only its apps.
+
+The pages are generated: edit `_source/builds.mjs`, never a page.
 
 To publish a build:
 
-1. Upload the APK as a release: `gh release create <hospital>-<test|live>-v<version>-<dd-mm-hhmm> <file>.apk`
-2. Set that hospital's `test` or `live` in `builds.js`, then push to `main`.
+1. Upload the APK as a release: `gh release create <hospital>-<app>-<test|live>-v<version>-<dd-mm-hhmm> <file>.apk`
+2. Set that app's `test` or `live` in `_source/builds.mjs`.
+3. Run `node _source/build.mjs`, then push to `main`.
