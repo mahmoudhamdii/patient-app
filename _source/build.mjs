@@ -1,5 +1,8 @@
 // Writes the team page and one page per hospital from builds.mjs. A hospital's
-// page holds its own data only, so it neither shows nor loads the others.
+// page holds its own data only, so it neither shows nor loads the others. The
+// team page is encrypted with the password in password.txt, which stays out of
+// this public repo.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +10,7 @@ import { CLIENTS, TEAM_PAGE, UPDATED } from './builds.mjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
 const site = path.dirname(source);
+const TEAM_PASSWORD = fs.readFileSync(path.join(source, 'password.txt'), 'utf8').trim();
 const pages = [TEAM_PAGE, ...CLIENTS.map((client) => client.page)];
 const ids = ['team', ...CLIENTS.map((client) => client.id)];
 
@@ -39,6 +43,21 @@ const band = (title, line) => `<header class="band">
   </div>
 </header>`;
 
+const logo = (client) => fs.readFileSync(path.join(source, 'logos', `${client.id}.png`));
+
+/** The team page's data, readable only with the password (`unlock` in page.js). */
+function lock(json) {
+  const rounds = 1_000_000;
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.pbkdf2Sync(TEAM_PASSWORD, salt, rounds, 32, 'sha256');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([cipher.update(json, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+  return JSON.stringify({
+    salt: salt.toString('base64'), iv: iv.toString('base64'), rounds, data: data.toString('base64'),
+  });
+}
+
 /** What a page needs to draw a hospital; branch and commit are the team's. */
 function forPage(client, team) {
   const build = (b) => b && (team ? b : { ...b, branch: undefined, commit: undefined });
@@ -49,7 +68,7 @@ function forPage(client, team) {
     short: client.short,
     name: client.name,
     english: client.english,
-    logo: team ? `${client.id}.png` : 'logo.png',
+    logo: team ? `data:image/png;base64,${logo(client).toString('base64')}` : 'logo.png',
     patient: app(client.patient),
     doctor: app(client.doctor),
     hr: app(client.hr),
@@ -59,24 +78,19 @@ function forPage(client, team) {
 function write(folder, { title, head, clients, team, footer }) {
   const target = path.join(site, folder);
   fs.mkdirSync(target, { recursive: true });
-  for (const client of clients) {
-    fs.copyFileSync(
-      path.join(source, 'logos', `${client.id}.png`),
-      path.join(target, team ? `${client.id}.png` : 'logo.png'),
-    );
-  }
+  if (!team) fs.writeFileSync(path.join(target, 'logo.png'), logo(clients[0]));
   const data = JSON.stringify({ team, clients: clients.map((c) => forPage(c, team)) }, null, 1)
     .replaceAll('<', '\\u003c');
   fs.writeFileSync(path.join(target, 'index.html'), html({
     title,
     assets: '../assets',
     body: `${head}
-${team ? '\n<nav class="jump" aria-label="المستشفيات"><div class="jump__in" id="jump"></div></nav>\n' : ''}
+
 <main id="apps"></main>
 
 <footer>${footer} آخر تحديث للصفحة: ${UPDATED}.</footer>
 
-<script>const PAGE = ${data};</script>
+<script>${team ? `let PAGE = null; const LOCKED = ${lock(data)};` : `let PAGE = ${data};`}</script>
 <script src="../assets/page.js"></script>`,
   }));
 }

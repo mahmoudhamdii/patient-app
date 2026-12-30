@@ -1,5 +1,5 @@
 // Draws the page from PAGE, which its index.html sets: one hospital, or every
-// hospital on the team page.
+// hospital on the team page once its password opens LOCKED.
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -205,12 +205,66 @@ function show() {
   window.scrollTo(0, 0);
 }
 
-if (PAGE.team) {
-  document.getElementById('jump').append(...PAGE.clients.map((client) => {
-    const link = el('a', { href: '#' + client.id, text: client.short });
-    if (hasBuild(client)) link.prepend(el('span', { class: 'jump__dot', 'aria-hidden': 'true' }));
-    return link;
-  }));
+function start() {
+  if (PAGE.team) {
+    const jump = el('div', { class: 'jump__in' }, PAGE.clients.map((client) => {
+      const link = el('a', { href: '#' + client.id, text: client.short });
+      if (hasBuild(client)) link.prepend(el('span', { class: 'jump__dot', 'aria-hidden': 'true' }));
+      return link;
+    }));
+    document.querySelector('main').before(el('nav', { class: 'jump', 'aria-label': 'المستشفيات' }, [jump]));
+  }
+  addEventListener('hashchange', show);
+  show();
 }
-addEventListener('hashchange', show);
-show();
+
+const PASSWORD_KEY = 'team-password';
+
+const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+// Opens LOCKED (AES-GCM under a PBKDF2 key); a wrong password throws.
+async function unlock(password) {
+  const { salt, iv, data, rounds } = LOCKED;
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: bytes(salt), iterations: rounds },
+    material, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
+  );
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(iv) }, key, bytes(data));
+  PAGE = JSON.parse(new TextDecoder().decode(plain));
+}
+
+function askPassword() {
+  const input = el('input', { id: 'password', type: 'password', inputmode: 'numeric', autocomplete: 'current-password', required: '', dir: 'ltr', 'aria-describedby': 'wrong' });
+  const wrong = el('p', { class: 'lock__wrong', id: 'wrong', role: 'alert' });
+  const button = el('button', { class: 'btn', type: 'submit', text: 'فتح' });
+  const form = el('form', { class: 'app lock' }, [
+    el('label', { for: 'password', text: 'كلمة مرور الفريق' }), input, wrong, button,
+  ]);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    button.textContent = 'جارٍ الفتح…';
+    wrong.textContent = '';
+    try {
+      await unlock(input.value.trim());
+      sessionStorage.setItem(PASSWORD_KEY, input.value.trim());
+      start();
+    } catch {
+      wrong.textContent = 'كلمة المرور غير صحيحة.';
+      button.disabled = false;
+      button.textContent = 'فتح';
+      input.select();
+    }
+  });
+  document.getElementById('apps').replaceChildren(form);
+  input.focus();
+}
+
+if (PAGE) start();
+else {
+  // The tab remembers it until it closes.
+  const saved = sessionStorage.getItem(PASSWORD_KEY);
+  if (saved) unlock(saved).then(start, askPassword);
+  else askPassword();
+}
